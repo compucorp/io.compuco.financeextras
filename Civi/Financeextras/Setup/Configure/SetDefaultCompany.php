@@ -37,7 +37,7 @@ class SetDefaultCompany implements ConfigurerInterface {
   }
 
   /**
-   * Gets the editable default message template with the given title.
+   * Gets the active, editable default message template with the given title.
    *
    * Looked up directly because the template fields have no name column, so
    * from CiviCRM 6 a ':name' suffix matches the template id, not its title.
@@ -54,6 +54,7 @@ class SetDefaultCompany implements ConfigurerInterface {
       ->addWhere('msg_title', '=', $title)
       ->addWhere('is_default', '=', TRUE)
       ->addWhere('is_reserved', '=', FALSE)
+      ->addWhere('is_active', '=', TRUE)
       ->execute()
       ->first()['id'] ?? NULL;
   }
