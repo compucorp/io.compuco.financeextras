@@ -2,6 +2,7 @@
 
 namespace Civi\Financeextras\Setup\Configure;
 
+use Civi\Api4\MessageTemplate;
 use Civi\Financeextras\Setup\Manage\AccountsReceivablePaymentMethod;
 
 /**
@@ -22,10 +23,10 @@ class SetDefaultCompany implements ConfigurerInterface {
     try {
       \Civi\Api4\Company::create(FALSE)
         ->addValue('contact_id', $this->getDefaultDomainContact())
-        ->addValue('invoice_template_id:name', 'Contributions - Invoice')
+        ->addValue('invoice_template_id', $this->getDefaultMessageTemplateId('Contributions - Invoice'))
         ->addValue('invoice_prefix', $this->getDefaultInvoicePrefix())
         ->addValue('next_invoice_number', $this->getDefaultNextInvoiceNumber())
-        ->addValue('creditnote_template_id:name', 'Credit Note Invoice')
+        ->addValue('creditnote_template_id', $this->getDefaultMessageTemplateId('Credit Note Invoice'))
         ->addValue('next_creditnote_number', $this->getDefaultNextCreditNoteNumber())
         ->addValue('creditnote_prefix', $this->getDefaultCreditNotePrefix())
         ->addValue('receivable_payment_method', $this->getDefaultAccountReceivablePaymentMethod())
@@ -33,6 +34,28 @@ class SetDefaultCompany implements ConfigurerInterface {
     }
     catch (\Exception $exception) {
     }
+  }
+
+  /**
+   * Gets the editable default message template with the given title.
+   *
+   * Looked up directly because the template fields have no name column, so
+   * from CiviCRM 6 a ':name' suffix matches the template id, not its title.
+   *
+   * @param string $title
+   *   The message template title.
+   *
+   * @return int|null
+   *   The template ID, or NULL if there is no such template.
+   */
+  private function getDefaultMessageTemplateId(string $title) {
+    return MessageTemplate::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('msg_title', '=', $title)
+      ->addWhere('is_default', '=', TRUE)
+      ->addWhere('is_reserved', '=', FALSE)
+      ->execute()
+      ->first()['id'] ?? NULL;
   }
 
   private function getDefaultDomainContact() {
