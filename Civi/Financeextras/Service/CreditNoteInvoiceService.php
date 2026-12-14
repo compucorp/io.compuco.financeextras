@@ -45,7 +45,11 @@ class CreditNoteInvoiceService {
     $this->template->setDomainLogo($creditNote['company']['logo_url']);
     $this->template->setDomainLocation($this->getContactLocation($creditNote['company']['contact_id']));
 
-    $rendered = $this->template->renderTemplate(['messageTemplateID' => $creditNote['company']['creditnote_template_id']]);
+    // The company row comes from a DAO query, so the id is a string, and ''
+    // when no template is set. Core needs an int, or NULL to use the
+    // workflow's default template.
+    $creditNoteTemplateId = (int) $creditNote['company']['creditnote_template_id'] ?: NULL;
+    $rendered = $this->template->renderTemplate(['messageTemplateID' => $creditNoteTemplateId]);
     $rendered['format'] = $rendered['format'] ?? $this->defaultInvoiceFormat();
 
     return $rendered;

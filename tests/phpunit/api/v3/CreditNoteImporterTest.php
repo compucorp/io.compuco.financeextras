@@ -298,7 +298,7 @@ class api_v3_CreditNoteImporterTest extends BaseHeadlessTest {
     unset($row['line_financial_type']);
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/line_financial_type/');
+    $this->expectExceptionMessageMatches('/line_financial_type/');
 
     civicrm_api3('CreditNoteImporter', 'create', $row);
   }
@@ -315,7 +315,7 @@ class api_v3_CreditNoteImporterTest extends BaseHeadlessTest {
     $row['contact_external_id'] = 'DOES-NOT-EXIST';
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/Cannot find contact/');
+    $this->expectExceptionMessageMatches('/Cannot find contact/');
 
     civicrm_api3('CreditNoteImporter', 'create', $row);
   }
@@ -331,7 +331,7 @@ class api_v3_CreditNoteImporterTest extends BaseHeadlessTest {
     ]);
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/Invalid line financial type/');
+    $this->expectExceptionMessageMatches('/Invalid line financial type/');
 
     civicrm_api3('CreditNoteImporter', 'create', $row);
   }
@@ -369,7 +369,7 @@ class api_v3_CreditNoteImporterTest extends BaseHeadlessTest {
       $this->fail('Expected the mismatched contact row to be rejected.');
     }
     catch (CiviCRM_API3_Exception $e) {
-      $this->assertRegExp('/contact id .* does not match/', $e->getMessage());
+      $this->assertMatchesRegularExpression('/contact id .* does not match/', $e->getMessage());
     }
 
     // The original credit note must still have only one line.
@@ -404,7 +404,7 @@ class api_v3_CreditNoteImporterTest extends BaseHeadlessTest {
       $this->fail('Expected the mismatched owner organisation row to be rejected.');
     }
     catch (CiviCRM_API3_Exception $e) {
-      $this->assertRegExp('/owner organisation .* does not match/', $e->getMessage());
+      $this->assertMatchesRegularExpression('/owner organisation .* does not match/', $e->getMessage());
     }
 
     $lines = CreditNoteLine::get(FALSE)

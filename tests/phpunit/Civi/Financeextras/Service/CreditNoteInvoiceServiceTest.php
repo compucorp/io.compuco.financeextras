@@ -4,8 +4,10 @@ namespace Civi\Financeextras\Service;
 
 use BaseHeadlessTest;
 use Civi\Api4\Address;
+use Civi\Api4\Company;
 use Civi\Api4\Contact;
 use Civi\Api4\CreditNote;
+use Civi\Api4\MessageTemplate;
 use Civi\Financeextras\Test\Helper\CreditNoteTrait;
 use Civi\Financeextras\WorkflowMessage\CreditNoteInvoice;
 use CRM_Financeextras_BAO_CreditNote as CreditNoteBAO;
@@ -50,16 +52,77 @@ class CreditNoteInvoiceServiceTest extends BaseHeadlessTest {
     $subtotal = \CRM_Utils_Money::format($creditNote->subtotal, $creditNote->currency);
     $totalCredit = \CRM_Utils_Money::format($creditNote->total_credit, $creditNote->currency);
     $this->assertArrayHasKey("html", $invoice);
-    $this->assertRegExp('/' . $contact->display_name . '/', $invoice['html']);
-    $this->assertRegExp('/' . $ownerOrg->organization_name . '/', $invoice['html']);
-    $this->assertRegExp('/Supplementary Address 1/', $invoice['html']);
-    $this->assertRegExp('/Supplementary Address 2/', $invoice['html']);
-    $this->assertRegExp('/' . str_replace(' ', '', $subtotal) . '/', $invoice['html']);
-    $this->assertRegExp('/' . str_replace(' ', '', $totalCredit) . '/', $invoice['html']);
-    $this->assertRegExp('/' . $lineItem1['description'] . '/', $invoice['html']);
-    $this->assertRegExp('/' . $lineItem2['description'] . '/', $invoice['html']);
-    $this->assertRegExp('/' . $lineItem1['quantity'] . '/', $invoice['html']);
-    $this->assertRegExp('/' . $lineItem2['quantity'] . '/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/' . $contact->display_name . '/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/' . $ownerOrg->organization_name . '/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/Supplementary Address 1/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/Supplementary Address 2/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/' . str_replace(' ', '', $subtotal) . '/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/' . str_replace(' ', '', $totalCredit) . '/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/' . $lineItem1['description'] . '/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/' . $lineItem2['description'] . '/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/' . $lineItem1['quantity'] . '/', $invoice['html']);
+    $this->assertMatchesRegularExpression('/' . $lineItem2['quantity'] . '/', $invoice['html']);
+  }
+
+  public function testRenderUsesTheOwnerCompanyCreditNoteTemplate(): void {
+    $companyTemplateId = MessageTemplate::create(FALSE)
+      ->addValue('msg_title', 'Company credit note')
+      ->addValue('msg_subject', 'Credit note')
+      ->addValue('msg_html', '<p>Company credit note template</p>')
+      ->addValue('msg_text', 'Company credit note template')
+      ->execute()
+      ->single()['id'];
+    $creditNoteId = $this->createCreditNoteWithOwnerCompanyTemplate($companyTemplateId);
+
+    $invoice = (new CreditNoteInvoiceService(new CreditNoteInvoice()))->render($creditNoteId);
+
+    $this->assertStringContainsString('Company credit note template', $invoice['html']);
+  }
+
+  public function testRenderUsesTheDefaultCreditNoteTemplateWhenTheOwnerCompanyHasNone(): void {
+    $invoiceService = new CreditNoteInvoiceService(new CreditNoteInvoice());
+    $creditNoteId = $this->createCreditNoteWithOwnerCompanyTemplate($this->getDefaultCreditNoteTemplateId());
+    $invoiceWithDefaultTemplate = $invoiceService->render($creditNoteId);
+    $this->setOwnerCompanyCreditNoteTemplate($creditNoteId, NULL);
+
+    $invoice = $invoiceService->render($creditNoteId);
+
+    $this->assertSame($invoiceWithDefaultTemplate['html'], $invoice['html']);
+  }
+
+  private function createCreditNoteWithOwnerCompanyTemplate(int $templateId): int {
+    $creditNote = $this->getCreditNoteData();
+    $creditNote['items'][] = $this->getCreditNoteLineData();
+    $creditNote['total_credit'] = CreditNoteBAO::computeTotalAmount($creditNote['items'])['totalAfterTax'];
+    $creditNoteId = CreditNote::save(FALSE)
+      ->addRecord($creditNote)
+      ->execute()
+      ->first()['id'];
+    $this->setOwnerCompanyCreditNoteTemplate($creditNoteId, $templateId);
+
+    return $creditNoteId;
+  }
+
+  private function setOwnerCompanyCreditNoteTemplate(int $creditNoteId, ?int $templateId): void {
+    $ownerOrganisationId = CreditNote::get(FALSE)
+      ->addSelect('owner_organization')
+      ->addWhere('id', '=', $creditNoteId)
+      ->execute()
+      ->single()['owner_organization'];
+    Company::update(FALSE)
+      ->addWhere('contact_id', '=', $ownerOrganisationId)
+      ->addValue('creditnote_template_id', $templateId)
+      ->execute();
+  }
+
+  private function getDefaultCreditNoteTemplateId(): int {
+    return MessageTemplate::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('workflow_name', '=', CreditNoteInvoice::WORKFLOW)
+      ->addWhere('is_default', '=', TRUE)
+      ->addWhere('is_reserved', '=', FALSE)
+      ->execute()
+      ->single()['id'];
   }
 
   private function createAddressForContact($contactId) {

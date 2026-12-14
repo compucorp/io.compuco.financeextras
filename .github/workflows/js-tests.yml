@@ -6,6 +6,11 @@ jobs:
   js-unit-tests:
 
     runs-on: ubuntu-latest
+    # The suite runs on Node's built-in test runner with jsdom, so it needs
+    # no browser: the image has no Node, which comes from setup-node.
+    container:
+      image: compucorp/php-fpm.civicrm:8.3
+      options: --user root
 
     steps:
       - uses: actions/checkout@v4
