@@ -1,3 +1,5 @@
+[![Tests](https://github.com/compucorp/io.compuco.financeextras/actions/workflows/tests.yml/badge.svg)](https://github.com/compucorp/io.compuco.financeextras/actions/workflows/tests.yml)
+
 ## Finance extras
 
 This extension provides CiviCRM finance improvement.
@@ -14,8 +16,10 @@ The extension is licensed under [AGPL-3.0](LICENSE.txt).
 
 ## Requirements
 
-* PHP v7.4+
-* CiviCRM 5.39+
+* PHP 8.0 or later
+* CiviCRM 5.51 or later
+
+The automated tests run on CiviCRM 6.4.1 with PHP 8.3 (the `compucorp/php-fpm.civicrm:8.3` image) and PHPUnit 9.
 
 ## Installation (Web UI)
 
@@ -41,3 +45,19 @@ git clone https://github.com/compucorp/io.compuco.financeextras.git
 cv en financeextras
 ```
 
+## Running the tests
+
+The PHPUnit tests are headless tests that run against an installed CiviCRM site, with a separate test database set as `$GLOBALS['_CV']['TEST_DB_DSN']` in `civicrm.settings.php`. From the extension directory:
+
+```bash
+phpunit9
+```
+
+The JavaScript tests use Node's built-in test runner with jsdom, so they need Node 20 and no browser:
+
+```bash
+npm ci
+npm test
+```
+
+The GitHub Actions workflows `.github/workflows/tests.yml` and `.github/workflows/js-tests.yml` run both suites on every pull request.
