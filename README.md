@@ -1,5 +1,3 @@
-[![Tests](https://github.com/compucorp/io.compuco.financeextras/actions/workflows/tests.yml/badge.svg)](https://github.com/compucorp/io.compuco.financeextras/actions/workflows/tests.yml)
-
 ## Finance extras
 
 This extension provides CiviCRM finance improvement.
@@ -53,7 +51,7 @@ The PHPUnit tests are headless tests that run against an installed CiviCRM site,
 phpunit9
 ```
 
-The JavaScript tests use Node's built-in test runner with jsdom, so they need Node 20 and no browser:
+The JavaScript tests use Node's built-in test runner with jsdom, so they need no browser (CI uses Node 20):
 
 ```bash
 npm ci
