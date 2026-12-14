@@ -49,14 +49,16 @@ class SetDefaultCompany implements ConfigurerInterface {
    *   The template ID, or NULL if there is no such template.
    */
   private function getDefaultMessageTemplateId(string $title) {
-    return MessageTemplate::get(FALSE)
+    $template = MessageTemplate::get(FALSE)
       ->addSelect('id')
       ->addWhere('msg_title', '=', $title)
       ->addWhere('is_default', '=', TRUE)
       ->addWhere('is_reserved', '=', FALSE)
       ->addWhere('is_active', '=', TRUE)
       ->execute()
-      ->first()['id'] ?? NULL;
+      ->first();
+
+    return is_array($template) ? $template['id'] : NULL;
   }
 
   private function getDefaultDomainContact() {
