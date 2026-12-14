@@ -3,6 +3,7 @@
 namespace Civi\Financeextras\Hook\AlterMailParams;
 
 use BaseHeadlessTest;
+use Civi\Api4\Company;
 
 /**
  * @group headless
@@ -34,6 +35,29 @@ class InvoiceTemplateTest extends BaseHeadlessTest {
     $alterInvoiceParams->handle();
 
     $this->assertEquals($this->company['invoice_template_id'], $templateParams['messageTemplateID']);
+  }
+
+  public function testRequestedInvoiceTemplateIsKeptWhenTheOwnerOrganisationHasNone(): void {
+    Company::update(FALSE)
+      ->addWhere('id', '=', $this->company['id'])
+      ->addValue('invoice_template_id', NULL)
+      ->execute();
+    $contribution = civicrm_api3('Contribution', 'create', [
+      'financial_type_id' => 'Donation',
+      'receive_date' => '2022-11-11',
+      'total_amount' => 100,
+      'contact_id' => 1,
+    ]);
+    \CRM_Financeextras_CustomGroup_ContributionOwnerOrganisation::setOwnerOrganisation($contribution['id'], $this->company['contact_id']);
+
+    $templateParams['workflow'] = 'contribution_invoice_receipt';
+    $templateParams['messageTemplateID'] = NULL;
+    $templateParams['isTest'] = TRUE;
+    $templateParams['tplParams']['id'] = $contribution['id'];
+    $alterInvoiceParams = new \Civi\Financeextras\Hook\AlterMailParams\InvoiceTemplate($templateParams, '');
+    $alterInvoiceParams->handle();
+
+    $this->assertNull($templateParams['messageTemplateID']);
   }
 
   public function testDomainTokensWillBeReplacedByOwnerOrganisationDetails() {

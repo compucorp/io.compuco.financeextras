@@ -87,7 +87,12 @@ class InvoiceTemplate {
    * @return void
    */
   private function useContributionOwnerOrganisationInvoiceTemplate() {
-    $this->templateParams['messageTemplateID'] = $this->contributionOwnerCompany['invoice_template_id'];
+    // The company row comes from a DAO query, so the id is a string, and ''
+    // when no template is set: then keep the template already requested.
+    $invoiceTemplateId = (int) $this->contributionOwnerCompany['invoice_template_id'];
+    if ($invoiceTemplateId) {
+      $this->templateParams['messageTemplateID'] = $invoiceTemplateId;
+    }
     /** @var \Civi\WorkflowMessage\GenericWorkflowMessage $model */
     $model = $this->templateParams['model'] ?? WorkflowMessage::create($this->templateParams['workflow'] ?? 'UNKNOWN');
     WorkflowMessage::importAll($model, $this->templateParams);
