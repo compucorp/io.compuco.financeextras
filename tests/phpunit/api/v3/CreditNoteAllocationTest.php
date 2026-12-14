@@ -87,7 +87,7 @@ class api_v3_CreditNoteAllocationTest extends BaseHeadlessTest {
     $contribution = $this->createContribution($creditNote['contact_id'], 200);
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/greater than zero/i');
+    $this->expectExceptionMessageMatches('/greater than zero/i');
 
     civicrm_api3('CreditNoteAllocation', 'create', [
       'credit_note_id' => $creditNote['id'],
@@ -106,7 +106,7 @@ class api_v3_CreditNoteAllocationTest extends BaseHeadlessTest {
     $contribution = $this->createContribution($creditNote['contact_id'], 1000);
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/exceeds the remaining credit/');
+    $this->expectExceptionMessageMatches('/exceeds the remaining credit/');
 
     civicrm_api3('CreditNoteAllocation', 'create', [
       'credit_note_id' => $creditNote['id'],
@@ -135,7 +135,7 @@ class api_v3_CreditNoteAllocationTest extends BaseHeadlessTest {
 
     // Second allocation would push us to 250 - over the 200 limit.
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/exceeds the remaining credit/');
+    $this->expectExceptionMessageMatches('/exceeds the remaining credit/');
 
     civicrm_api3('CreditNoteAllocation', 'create', [
       'credit_note_id' => $creditNote['id'],
@@ -162,7 +162,7 @@ class api_v3_CreditNoteAllocationTest extends BaseHeadlessTest {
     $contribution = $this->createContribution($contact['id'], 100);
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/Credit note with id .* does not exist/');
+    $this->expectExceptionMessageMatches('/Credit note with id .* does not exist/');
 
     civicrm_api3('CreditNoteAllocation', 'create', [
       'credit_note_id' => 999999999,
@@ -187,7 +187,7 @@ class api_v3_CreditNoteAllocationTest extends BaseHeadlessTest {
     $contribution = $this->createContribution($otherContact['id'], 200);
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/must belong to the same contact/');
+    $this->expectExceptionMessageMatches('/must belong to the same contact/');
 
     civicrm_api3('CreditNoteAllocation', 'create', [
       'credit_note_id' => $creditNote['id'],
@@ -215,7 +215,7 @@ class api_v3_CreditNoteAllocationTest extends BaseHeadlessTest {
     );
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/has no contact set/');
+    $this->expectExceptionMessageMatches('/has no contact set/');
 
     civicrm_api3('CreditNoteAllocation', 'create', [
       'credit_note_id' => $creditNote['id'],
@@ -238,7 +238,7 @@ class api_v3_CreditNoteAllocationTest extends BaseHeadlessTest {
     $contribution = $this->createContribution($creditNote['contact_id'], 200);
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/Currency mismatch for credit note/');
+    $this->expectExceptionMessageMatches('/Currency mismatch for credit note/');
 
     civicrm_api3('CreditNoteAllocation', 'create', [
       'credit_note_id' => $creditNote['id'],
@@ -262,7 +262,7 @@ class api_v3_CreditNoteAllocationTest extends BaseHeadlessTest {
     $contribution = $this->createContribution($creditNote['contact_id'], 200, 'USD');
 
     $this->expectException(CiviCRM_API3_Exception::class);
-    $this->expectExceptionMessageRegExp('/Currency mismatch for contribution/');
+    $this->expectExceptionMessageMatches('/Currency mismatch for contribution/');
 
     civicrm_api3('CreditNoteAllocation', 'create', [
       'credit_note_id' => $creditNote['id'],

@@ -106,7 +106,7 @@ class Civi_Api4_CreditNote_AllocateOverpaymentActionTest extends BaseHeadlessTes
   /**
    * {@inheritDoc}
    */
-  public function setUp() {
+  public function setUp(): void {
     parent::setUp();
 
     \Civi::settings()->set('financeextras_enable_overpayments', TRUE);
