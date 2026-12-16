@@ -323,7 +323,7 @@ function financeextras_membershipextras_preventMembershipDateExtension(bool &$pr
 
   $allocation = new CRM_Financeextras_DAO_CreditNoteAllocation();
   $allocation->contribution_id = $contributionId;
-  $allocation->is_reversed = 0;
+  $allocation->is_reversed = FALSE;
 
   $preventMembershipDateExtension = $preventMembershipDateExtension || (bool) $allocation->find();
 }
