@@ -164,6 +164,33 @@ class Civi_Api4_CreditNoteAllocation_ReverseActionTest extends BaseHeadlessTest 
     $this->assertEquals('open', $creditNote['status_id:name']);
   }
 
+  /**
+   * Tests that a credit note stops its invoice from extending the membership
+   * only as long as it is used on that invoice.
+   */
+  public function testReversedAllocationDoesNotPreventMembershipExtension() {
+    $creditNote = $this->createCreditNote();
+    $contribution = $this->createContribution($creditNote['contact_id'], 200);
+    $this->assertFalse($this->isMembershipExtensionPrevented($contribution['id']));
+
+    $firstAllocation = $this->createAllocation($creditNote['id'], $contribution['id'], 50, $creditNote['currency']);
+    $secondAllocation = $this->createAllocation($creditNote['id'], $contribution['id'], 50, $creditNote['currency']);
+    $this->assertTrue($this->isMembershipExtensionPrevented($contribution['id']));
+
+    CreditNoteAllocation::reverse()->setId($firstAllocation['id'])->execute();
+    $this->assertTrue($this->isMembershipExtensionPrevented($contribution['id']), 'The other allocation still counts');
+
+    CreditNoteAllocation::reverse()->setId($secondAllocation['id'])->execute();
+    $this->assertFalse($this->isMembershipExtensionPrevented($contribution['id']));
+  }
+
+  private function isMembershipExtensionPrevented($contributionId) {
+    $isPrevented = FALSE;
+    financeextras_membershipextras_preventMembershipDateExtension($isPrevented, (int) $contributionId);
+
+    return $isPrevented;
+  }
+
   private function createCreditNote($creditAmount = 400) {
     $creditNote = $this->getCreditNoteData();
     $creditNote['items'][] = $this->getCreditNoteLineData(['quantity' => 1, 'unit_price' => $creditAmount]);
