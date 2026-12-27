@@ -34,6 +34,26 @@ class Civi_Api4_CreditNoteAllocation_AllocateActionTest extends BaseHeadlessTest
   }
 
   /**
+   * Tests that a second allocation with the reference and amount of the first one is recorded as well.
+   */
+  public function testCanAllocateTwiceWithTheSameReference() {
+    $contribution = NULL;
+    for ($i = 0; $i < 2; $i++) {
+      $creditNote = $this->createCreditNote();
+      $contribution = $contribution ?: $this->createContribution($creditNote['contact_id'], 200, self::CONTRIBUTION_PENDING);
+      $this->createAllocation($creditNote['id'], $contribution['id'], 100, $creditNote['currency']);
+    }
+
+    $this->assertEquals(200, CRM_Core_BAO_FinancialTrxn::getTotalPayments($contribution['id'], TRUE));
+    // Each allocation has its own payment and its own negative transaction.
+    $transactions = CRM_Core_DAO::executeQuery("SELECT e.financial_trxn_id, a.credit_note_id FROM civicrm_entity_financial_trxn e
+      INNER JOIN financeextras_credit_note_allocation a ON a.id = e.entity_id AND e.entity_table = 'financeextras_credit_note_allocation'
+      WHERE a.contribution_id = %1", [1 => [$contribution['id'], 'Integer']])->fetchMap('financial_trxn_id', 'credit_note_id');
+    $this->assertCount(4, $transactions);
+    $this->assertEquals([2, 2], array_values(array_count_values($transactions)));
+  }
+
+  /**
    * Tests that the expected accounting entries are created for the credit note allocation.
    *
    * @dataProvider provideContributionStatus

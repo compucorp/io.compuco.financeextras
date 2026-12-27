@@ -200,6 +200,8 @@ class CRM_Financeextras_BAO_CreditNoteAllocation extends CRM_Financeextras_DAO_C
       'is_send_contribution_notification' => FALSE,
       'payment_processor_id' => NULL,
       'payment_instrument_id' => OptionValueUtils::getValueForOptionValue('payment_instrument', 'credit_note'),
+      // An allocation's reference may be on the contribution already, CiviCRM would drop it as a duplicate.
+      'skip_trxn_id_check' => TRUE,
     ], $paymentParams);
 
     if (self::isContributionStatus($params['contribution_id'], 'Completed')) {
