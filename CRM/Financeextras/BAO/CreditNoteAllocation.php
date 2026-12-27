@@ -87,6 +87,8 @@ class CRM_Financeextras_BAO_CreditNoteAllocation extends CRM_Financeextras_DAO_C
       'total_amount' => $amount,
       'trxn_date' => $allocation['date'],
       'trxn_id' => $reference,
+      // CiviCRM takes back from each line item what this payment put on it.
+      'cancelled_payment_id' => self::getAllocationPaymentId((int) $allocation['id']),
     ];
     $transaction = self::createPayment($account, $params);
     self::createAllocationEntityTransactions((int) $allocation['id'], (int) $transaction->id, (int) $amount);
@@ -204,8 +206,13 @@ class CRM_Financeextras_BAO_CreditNoteAllocation extends CRM_Financeextras_DAO_C
       'skip_trxn_id_check' => TRUE,
     ], $paymentParams);
 
-    if (self::isContributionStatus($params['contribution_id'], 'Completed')) {
-      $params['line_item'] = ContributionUtils::allocatePaymentToLineItem($params['total_amount'], $params['contribution_id']);
+    if ($params['total_amount'] > 0 && self::isContributionStatus($params['contribution_id'], 'Completed')) {
+      $shares = ContributionUtils::allocatePaymentToLineItem($params['total_amount'], $params['contribution_id']);
+      if ($shares) {
+        $params['line_item_allocation'] = $shares;
+        // CiviCRM compares the two as floats, without any rounding.
+        $params['total_amount'] = array_sum($shares);
+      }
     }
 
     self::preventExtendingMembershipEndDate((int) $params['contribution_id']);
@@ -223,6 +230,19 @@ class CRM_Financeextras_BAO_CreditNoteAllocation extends CRM_Financeextras_DAO_C
     ]);
 
     return $transaction;
+  }
+
+  /**
+   * Gets the payment that an allocation recorded on its contribution.
+   */
+  private static function getAllocationPaymentId(int $allocationId): ?int {
+    $query = 'SELECT MIN(financial_trxn_id) FROM civicrm_entity_financial_trxn WHERE entity_table = %1 AND entity_id = %2 AND amount > 0';
+    $paymentId = CRM_Core_DAO::singleValueQuery($query, [
+      1 => [CRM_Financeextras_BAO_CreditNoteAllocation::$_tableName, 'String'],
+      2 => [$allocationId, 'Integer'],
+    ]);
+
+    return $paymentId ? (int) $paymentId : NULL;
   }
 
   /**
