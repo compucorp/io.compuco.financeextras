@@ -43,7 +43,10 @@ class ParticipantCreate {
     $this->form->setDefaults(array_merge($this->form->_defaultValues, $defaults));
 
     $accountsReceivablePaymentMethodId = array_search('accounts_receivable', \CRM_Contribute_BAO_Contribution::buildOptions('payment_instrument_id', 'validate'));
-    \Civi::resources()->addVars('financeextras', ['accounts_receivable_payment_method' => $accountsReceivablePaymentMethodId]);
+    \Civi::resources()->addVars('financeextras', [
+      'accounts_receivable_payment_method' => $accountsReceivablePaymentMethodId,
+      'is_new_registration' => (bool) ($this->form->_action & CRM_Core_Action::ADD),
+    ]);
 
     \Civi::resources()->add([
       'scriptFile' => [E::LONG_NAME, 'js/modifyParticipantForm.js'],
@@ -62,6 +65,9 @@ class ParticipantCreate {
    *  It's new and the event is a paid event
    *  It's edit and the event as a contribution,
    * Else, Free Ticket
+   *
+   * The event is not known yet when the form is opened from the menu or from a
+   * contact. modifyParticipantForm.js selects the type once an event is chosen.
    */
   private function getDefaultTicketType() {
     // Check if the form is being updated and has a participant ID

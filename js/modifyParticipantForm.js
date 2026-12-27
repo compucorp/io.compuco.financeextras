@@ -1,8 +1,18 @@
 CRM.$(function ($) {
 
+  const isNewRegistration = CRM.vars.financeextras.is_new_registration;
+  const form = $('.crm-participant-form-block-event_id').last().closest('form').get(0);
+  // Each reload of the event fees block starts from this copy.
+  const ticketBlock = $('.fe-record_contribution-block').last().clone();
+  // What is selected for the current event. Null after another event is chosen.
+  let ticketType = null;
+
   (function() {
     $('.fe-record_contribution-block').hide();
 
+    if (isNewRegistration) {
+      keepTicketType();
+    }
     observeEventFeeIsDisplayed();
     $('tr.crm-participant-form-block-note').parent().parent().parent().prepend('<legend>Registration Notes</legend>')
   })();
@@ -12,11 +22,27 @@ CRM.$(function ($) {
    *
    * Therefore, we need to ensure that the AJAX fetch is completed
    * before consolidating the payment fields and setting up event listeners.
+   *
+   * On a new registration, the block is fetched again when another event or
+   * discount is chosen, and the consolidated fields are lost with the old block.
    */
   function observeEventFeeIsDisplayed() {
     const observer = new window.MutationObserver(function () {
-      if ($('.crm-event-eventfees-form-block-record_contribution').length && !$('tr.fe_record_contribution-block_row').length) {
+      if (form && !document.body.contains(form)) {
         observer.disconnect();
+        return;
+      }
+      if ($('.crm-event-eventfees-form-block-record_contribution').length && !$('tr.fe_record_contribution-block_row').length) {
+        if (isNewRegistration) {
+          // Without this row the block has no place, and each try would start the observer again.
+          if (!$('tr.crm-event-eventfees-form-block-price_set_amount').length) {
+            return;
+          }
+          restoreTicketBlock();
+        }
+        else {
+          observer.disconnect();
+        }
         const defaultPaymentMethod = CRM.$("#payment_instrument_id") && CRM.$("#payment_instrument_id").val() ? CRM.$("#payment_instrument_id").val() : null;
         placePaymentFieldsTogether();
         toggleContributionBlock();
@@ -29,6 +55,31 @@ CRM.$(function ($) {
       childList: true,
       subtree: true
     });
+  }
+
+  /**
+   * Remembers the ticket type for as long as the event stays the same.
+   */
+  function keepTicketType() {
+    if ($('[name=event_id]', form).val()) {
+      ticketType = $('input:radio[name=fe_ticket_type]:checked').val();
+    }
+    $(form)
+      .on('change', '[name=event_id]', () => { ticketType = null; })
+      .on('change', 'input:radio[name=fe_ticket_type]', (event) => { ticketType = event.target.value; });
+  }
+
+  /**
+   * Puts an unused ticket type block on the form.
+   *
+   * It only has a place in the event fees block of a paid event, so Paid Ticket
+   * is selected unless staff chose otherwise for this event.
+   */
+  function restoreTicketBlock() {
+    $('.fe-record_contribution-block').remove();
+    const block = ticketBlock.clone();
+    block.find(`input:radio[name=fe_ticket_type][value=${ticketType || 'paid_ticket'}]`).prop('checked', true);
+    $(form).append(block);
   }
 
   function placePaymentFieldsTogether() {
